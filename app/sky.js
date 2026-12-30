@@ -57,11 +57,14 @@ export function start(canvas,show,audio){
  if(el.offsetHeight>height*.13){wide=true;el.style.width='88%'}
  while(el.offsetHeight>height*.59&&parseFloat(getComputedStyle(el).fontSize)>11)el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)-1+'px'
  h=el.offsetHeight/height;w=el.offsetWidth/width
+ const header=canvas.parentElement.querySelector('header')
+ const top=(header.offsetTop+header.offsetHeight+20)/height
+ y=Math.max(y,top+h/2)
  if(!mine){
  const slots=[]
  for(let i=0;i<5;i++)for(const u of wide?[.5]:[.255,.745]){
- const v=.238+i*.137
- if(v-h/2<.17||v+h/2>.855)continue
+ const v=top+h/2+i*(.855-top-h)/4
+ if(v-h/2<top||v+h/2>.855)continue
  if(bursts.every(b=>!b.el||Math.abs(u-b.x)>(w+b.w)/2||Math.abs(v-b.y)>(h+b.h)/2+.012))slots.push([u,v])
  }
  if(!slots.length){el.remove();return false}
@@ -111,6 +114,12 @@ export function start(canvas,show,audio){
  }
  ctx.globalCompositeOperation='lighter'
  bursts=bursts.filter(b=>{
+ if(b.el){
+ const header=canvas.parentElement.querySelector('header')
+ const minY=(header.offsetTop+header.offsetHeight+20+b.el.offsetHeight/2)/height
+ b.y=Math.max(b.y,minY)
+ b.el.style.top=b.y*100+'%'
+ }
  const t=now-b.t,X=b.x*width,Y=b.y*height
  if(t>b.duration){b.el?.remove();return false}
  if(t<0){
