@@ -56,8 +56,8 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  el.textContent=row.wish
  const name=document.createElement('b');name.textContent='— '+row.nick;el.append(name);sky.append(el)
  let wide=mine||row.wish.length>32
- el.style.width=wide?'88%':'44%'
- if(el.offsetHeight>height*.13){wide=true;el.style.width='88%'}
+ el.style.width='max-content';el.style.maxWidth=wide?'88%':'44%'
+ if(el.offsetHeight>height*.13){wide=true;el.style.maxWidth='88%'}
  while(el.offsetHeight>height*.59&&parseFloat(getComputedStyle(el).fontSize)>11)el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)-1+'px'
  h=el.offsetHeight/height;w=el.offsetWidth/width
  const header=canvas.parentElement.querySelector('header')
@@ -65,10 +65,12 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  y=Math.max(y,top+h/2)
  if(!mine){
  const slots=[]
- for(let i=0;i<5;i++)for(const u of wide?[.5]:[.255,.745]){
+ const left=.04+w/2,right=.96-w/2
+ for(let i=0;i<5;i++)for(let column=0;column<5;column++){
+ const u=left+(right-left)*column/4
  const v=top+h/2+i*(.855-top-h)/4
  if(v-h/2<top||v+h/2>.855)continue
- if(bursts.every(b=>!b.el||Math.abs(u-b.x)>(w+b.w)/2||Math.abs(v-b.y)>(h+b.h)/2+.012))slots.push([u,v])
+ if(bursts.every(b=>!b.el||Math.abs(u-b.x)>(w+b.w)/2+.02||Math.abs(v-b.y)>(h+b.h)/2+.012))slots.push([u,v])
  }
  if(!slots.length){el.remove();return false}
  ;[x,y]=pick(slots)
