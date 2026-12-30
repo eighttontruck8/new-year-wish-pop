@@ -76,7 +76,7 @@ export function start(canvas,show,audio){
  if(shape===2){dx=Math.sin(angle)**3;dy=-(13*Math.cos(angle)-5*Math.cos(2*angle)-2*Math.cos(3*angle)-Math.cos(4*angle))/16}
  return [dx,dy,random(),i%5===0?45:mine?(hue+i%3*42)%360:hue]
  })
- bursts.push({id:row?.id,x,y,h,w,el,mine,particles,shape,hue,size:mine?.48:.12+random()*.13,t:now+(initial?-150:750+random()*350),duration:mine?8900:6650})
+ bursts.push({id:row?.id,x,y,h,w,el,mine,particles,shape,hue,size:mine?.48:.12+random()*.13,t:now+(initial?-150:750+random()*350),duration:mine?7000:4000})
  if(!initial)boom(true)
  return true
  }
