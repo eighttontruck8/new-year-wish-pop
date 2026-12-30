@@ -1,11 +1,11 @@
 import {makeFirework} from './fireworks'
-export function start(canvas,show,audio){
+export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  const ctx=canvas.getContext('2d'),sky=canvas.nextElementSibling
  let seed=crypto.getRandomValues(new Uint32Array(1))[0]
  function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
  const pick=a=>a[Math.floor(random()*a.length)]
  const stars=Array.from({length:210},()=>[random(),random(),random()])
- let width,height,frame,next=0,after=0,loading=false,closed=false,bursts=[],pool=[],queue=[],last
+ let width,height,frame,next=0,after=0,loading=false,closed=false,bursts=[],pool=[],queue=[],last,quietUntil=0,celebrationUntil=0,nextAmbient=0
  function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight
  const d=Math.min(devicePixelRatio,2)
@@ -28,6 +28,8 @@ export function start(canvas,show,audio){
  if(!next||pool.length===rows.length)queue=[]
  }catch{}finally{loading=false}
  }
+ const sharedId=new URL(location.href).searchParams.get('wish')
+ if(sharedId){next=Infinity;fetch('/api/wishes?id='+encodeURIComponent(sharedId)).then(async r=>{if(!r.ok)throw Error();const row=await r.json();if(!closed)show.current(row,false)}).catch(()=>{next=0})}
  poll();const timer=setInterval(poll,2500)
  function shuffle(){
  queue=pool.slice()
@@ -47,7 +49,7 @@ export function start(canvas,show,audio){
  filter.frequency.exponentialRampToValueAtTime(rise?2100:70,a.currentTime+.6)
  src.buffer=buf;src.connect(filter).connect(a.destination);src.start()
  }
- function launch(now,row,mine=false,initial=false){
+ function launch(now,row,mine=false,initial=false,five=false){
  let el,x=.5,y=.49,h=0,w=0
  if(row){
  el=document.createElement('article');el.className=mine?'mine':''
@@ -73,18 +75,29 @@ export function start(canvas,show,audio){
  }
  el.style.left=x*100+'%';el.style.top=y*100+'%'
  }else{x=.14+random()*.72;y=.19+random()*.58}
- const {shape,particles,palette}=makeFirework(random,mine)
+ const {shape,particles,palette}=makeFirework(random,five)
  bursts.push({id:row?.id,x,y,h,w,el,mine,particles,shape,palette,size:mine?.48:.12+random()*.13,t:now+(initial?-150:750+random()*350),duration:mine?7000:4000})
  if(!initial)boom(true)
  return true
  }
- show.current=row=>{
+ show.current=(row,capture=true,fresh=false)=>{
  add(row);last=row;queue=[];shuffle();queue=queue.filter(w=>w.id!==row.id)
  sky.replaceChildren();bursts=[]
- const now=performance.now();launch(now,row,true);next=now+1550
+ const now=performance.now();launch(now,row,true,false,fresh)
+ const featured=bursts[bursts.length-1];featured.capture=capture
+ quietUntil=featured.t+3000;celebrationUntil=quietUntil;nextAmbient=now;next=quietUntil
  }
  function draw(now){
- if(now>=next){
+ if(now<celebrationUntil&&now>=nextAmbient){
+ launch(now,null)
+ const background=bursts[bursts.length-1]
+ // Surround the featured wish while leaving its centre readable.
+ background.x=random()<.5?.08+random()*.24:.68+random()*.24
+ background.y=.2+random()*.56
+ background.size=.075+random()*.095
+ nextAmbient=now+170+random()*180
+ }
+ if(now>=next&&now>=quietUntil){
  if(!queue.length)shuffle()
  const row=queue.find(w=>!bursts.some(b=>b.el&&b.id===w.id))
  if(row&&launch(now,row)){
@@ -157,7 +170,29 @@ export function start(canvas,show,audio){
  return true
  })
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
+ const featured=bursts.find(b=>b.capture&&now-b.t>1600)
+ if(featured){featured.capture=false;onCapture(snapshot(),featured.id)}
  frame=requestAnimationFrame(draw)
+ }
+ function snapshot(){
+ const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height
+ const c=out.getContext('2d'),scale=out.width/width;c.scale(scale,scale)
+ const bg=c.createLinearGradient(0,0,0,height);bg.addColorStop(0,'#090d29');bg.addColorStop(1,'#49347b');c.fillStyle=bg;c.fillRect(0,0,width,height);c.drawImage(canvas,0,0,width,height)
+ c.fillStyle='#f5f1e9';c.textAlign='center';c.font='600 24px Pretendard,sans-serif';c.fillText('WishPop!',width/2,40)
+ const bounds=canvas.getBoundingClientRect()
+ for(const el of sky.querySelectorAll('article')){
+ if(Number(el.style.opacity)<.5)continue
+ const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
+ while(walker.nextNode()){
+ const node=walker.currentNode,style=getComputedStyle(node.parentElement)
+ c.font=style.font;c.fillStyle=style.color;c.textAlign='left';c.textBaseline='top';c.shadowColor='#060523';c.shadowBlur=4
+ for(let i=0;i<node.textContent.length;){
+ const char=String.fromCodePoint(node.textContent.codePointAt(i)),range=document.createRange();range.setStart(node,i);range.setEnd(node,i+char.length)
+ const r=range.getBoundingClientRect();if(char.trim())c.fillText(char,r.left-bounds.left,r.top-bounds.top);i+=char.length
+ }
+ }
+ }
+ return out.toDataURL('image/png')
  }
  frame=requestAnimationFrame(draw)
  return ()=>{closed=true;observer.disconnect();clearInterval(timer);cancelAnimationFrame(frame);sky.replaceChildren()}

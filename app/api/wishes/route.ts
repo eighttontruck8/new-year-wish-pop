@@ -1,8 +1,10 @@
 import {getDb} from '../../../db'
 import {wishes} from '../../../db/schema'
-import {gt} from 'drizzle-orm'
+import {gt,eq} from 'drizzle-orm'
 export async function GET(req:Request){
  const after=Number(new URL(req.url).searchParams.get('after'))||0
+ const id=new URL(req.url).searchParams.get('id')
+ if(id){const row=await getDb().select().from(wishes).where(eq(wishes.id,Number(id))).limit(1);return Response.json(row[0]??{message:'소원을 찾을 수 없어요.'},{status:row.length?200:404,headers:{'Cache-Control':'no-store'}})}
  return Response.json(await getDb().select().from(wishes).where(gt(wishes.id,after)),{headers:{'Cache-Control':'no-store'}})
 }
 export async function POST(req:Request){
