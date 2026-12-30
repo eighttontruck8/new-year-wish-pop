@@ -1,14 +1,6 @@
 import {makeFirework} from './fireworks'
 export function start(canvas,show,audio){
  const ctx=canvas.getContext('2d'),sky=canvas.nextElementSibling
- const glows=new Map()
- function glow(color){
- if(glows.has(color))return glows.get(color)
- const image=document.createElement('canvas');image.width=image.height=32
- const g=image.getContext('2d'),light=g.createRadialGradient(16,16,0,16,16,16)
- light.addColorStop(0,'#fff');light.addColorStop(.12,'hsl('+color+' 100% 85%)');light.addColorStop(.35,'hsla('+color+' 100% 60% / .5)');light.addColorStop(1,'transparent')
- g.fillStyle=light;g.fillRect(0,0,32,32);glows.set(color,image);return image
- }
  let seed=crypto.getRandomValues(new Uint32Array(1))[0]
  function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
  const pick=a=>a[Math.floor(random()*a.length)]
@@ -147,27 +139,19 @@ export function start(canvas,show,audio){
  for(const [dx,dy,z,color,ox,oy,delay,curl,mode] of b.particles){
  const age=s-delay
  if(age<0)continue
- const position=a=>{
- const d=1-Math.exp(-a*2.5),bend=curl*d*d
- const fall=Math.min(a,2.5)**2*(b.shape==='willow'?.095:b.shape==='palm'?.065:.018)*z
- return [X+R*(ox+dx*d-dy*bend),Y+R*(oy+dy*d+dx*bend+fall)]
- }
- const [px,py]=position(age)
+ const d=1-Math.exp(-age*2.5),bend=curl*d*d
+ const gravity=(b.shape==='willow'?.095:b.shape==='palm'?.065:.018)*z
+ const px=X+R*(ox+dx*d-dy*bend),py=Y+R*(oy+dy*d+dx*bend+Math.min(age,2.5)**2*gravity)
+ const tailAge=Math.max(0,age-(mode===1?.5:.12))
+ const tail=1-Math.exp(-tailAge*2.5),tailBend=curl*tail*tail
+ const tx=X+R*(ox+dx*tail-dy*tailBend),ty=Y+R*(oy+dy*tail+dx*tailBend+Math.min(tailAge,2.5)**2*gravity)
  const twinkle=mode===2?.2+.8*Math.max(0,Math.sin(z*99+age*19)):.78+.22*Math.sin(z*99+s*12)
  ctx.globalAlpha=fade*twinkle
- const path=()=>{
- ctx.beginPath()
- for(let k=0;k<7;k++){
- const [tx,ty]=position(Math.max(0,age-k*(mode===1?.085:.025)))
- if(k===0)ctx.moveTo(tx,ty);else ctx.lineTo(tx,ty)
- }
- }
- ctx.lineCap='round';ctx.lineJoin='round'
- path();ctx.strokeStyle='hsla('+color+' 100% 60% / .28)';ctx.lineWidth=mode===1?6:3.8;ctx.stroke()
- ctx.strokeStyle='hsl('+color+' 100% 74%)';ctx.lineWidth=mode===1?2.2:1.2;ctx.stroke()
- if(mode===1){ctx.strokeStyle='#fff9';ctx.lineWidth=.7;ctx.stroke()}
- const halo=(mode===2?9:12)+z*7
- ctx.drawImage(glow(color),px-halo/2,py-halo/2,halo,halo)
+ ctx.strokeStyle='hsl('+color+' 100% '+(60+z*27)+'%)';ctx.lineWidth=1+z
+ ctx.beginPath();ctx.moveTo(px,py)
+ if(mode===1)ctx.quadraticCurveTo((px+tx)/2+dy*R*curl*.08,(py+ty)/2-dx*R*curl*.08,tx,ty)
+ else ctx.lineTo(tx,ty)
+ ctx.stroke()
  ctx.fillStyle='#fff';ctx.fillRect(px-.7,py-.7,1.4,1.4)
  }
  return true
