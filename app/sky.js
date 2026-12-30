@@ -1,0 +1,150 @@
+export function start(canvas,show,audio){
+ const ctx=canvas.getContext('2d'),sky=canvas.nextElementSibling
+ let seed=crypto.getRandomValues(new Uint32Array(1))[0]
+ function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+ const pick=a=>a[Math.floor(random()*a.length)]
+ const stars=Array.from({length:210},()=>[random(),random(),random()])
+ let width,height,frame,next=0,after=0,loading=false,closed=false,bursts=[],pool=[],queue=[],last
+ function resize(){
+ width=canvas.clientWidth;height=canvas.clientHeight
+ const d=Math.min(devicePixelRatio,2)
+ canvas.width=width*d;canvas.height=height*d;ctx.scale(d,d)
+ }
+ resize()
+ const observer=new ResizeObserver(resize);observer.observe(canvas)
+ function add(row){
+ if(pool.some(w=>w.id===row.id))return
+ pool.push(row);queue.unshift(row)
+ }
+ async function poll(){
+ if(loading)return
+ loading=true
+ try{
+ const r=await fetch('/api/wishes?after='+after,{cache:'no-store'})
+ if(!r.ok||closed)return
+ const rows=await r.json()
+ for(const row of rows){add(row);after=Math.max(after,row.id)}
+ if(!next||pool.length===rows.length)queue=[]
+ }catch{}finally{loading=false}
+ }
+ poll();const timer=setInterval(poll,2500)
+ function shuffle(){
+ queue=pool.slice()
+ for(let i=queue.length-1;i>0;i--){
+ const j=Math.floor(random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]
+ }
+ if(queue.length>1&&queue[0]===last)queue.push(queue.shift())
+ }
+ function boom(rise){
+ const a=audio.current
+ if(!a||a.state!=='running')return
+ const src=a.createBufferSource(),buf=a.createBuffer(1,a.sampleRate*.72,a.sampleRate)
+ const samples=buf.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*Math.exp(-5*i/samples.length)
+ const filter=a.createBiquadFilter()
+ filter.type=rise?'bandpass':'lowpass';filter.frequency.value=rise?600:480
+ filter.frequency.exponentialRampToValueAtTime(rise?2100:70,a.currentTime+.6)
+ src.buffer=buf;src.connect(filter).connect(a.destination);src.start()
+ }
+ function launch(now,row,mine=false,initial=false){
+ let el,x=.5,y=.49,h=0,w=0
+ if(row){
+ el=document.createElement('article');el.className=mine?'mine':''
+ el.textContent=row.wish.replace(/\s+/g,' ').replace(/([.!?。！？])/gu,'$1\u200b')
+ const name=document.createElement('b');name.textContent='— '+row.nick;el.append(name);sky.append(el)
+ let wide=mine||row.wish.length>32
+ el.style.width=wide?'88%':'44%'
+ if(el.offsetHeight>height*.13){wide=true;el.style.width='88%'}
+ while(el.offsetHeight>height*.59&&parseFloat(getComputedStyle(el).fontSize)>11)el.style.fontSize=parseFloat(getComputedStyle(el).fontSize)-1+'px'
+ h=el.offsetHeight/height;w=el.offsetWidth/width
+ if(!mine){
+ const slots=[]
+ for(let i=0;i<5;i++)for(const u of wide?[.5]:[.255,.745]){
+ const v=.238+i*.137
+ if(v-h/2<.17||v+h/2>.855)continue
+ if(bursts.every(b=>!b.el||Math.abs(u-b.x)>(w+b.w)/2||Math.abs(v-b.y)>(h+b.h)/2+.012))slots.push([u,v])
+ }
+ if(!slots.length){el.remove();return false}
+ ;[x,y]=pick(slots)
+ }
+ el.style.left=x*100+'%';el.style.top=y*100+'%'
+ }else{x=.14+random()*.72;y=.19+random()*.58}
+ const hue=pick([38,328,185,264,210,8,48]),shape=pick([0,1,2,3])
+ const particles=Array.from({length:mine?330:90},(_,i)=>{
+ const angle=random()*Math.PI*2,r=shape===1?1:Math.sqrt(random())
+ let dx=Math.cos(angle)*r,dy=Math.sin(angle)*r
+ if(shape===2){dx=Math.sin(angle)**3;dy=-(13*Math.cos(angle)-5*Math.cos(2*angle)-2*Math.cos(3*angle)-Math.cos(4*angle))/16}
+ return [dx,dy,random(),i%5===0?45:mine?(hue+i%3*42)%360:hue]
+ })
+ bursts.push({id:row?.id,x,y,h,w,el,mine,particles,shape,hue,size:mine?.48:.12+random()*.13,t:now+(initial?-150:750+random()*350),duration:mine?8900:6650})
+ if(!initial)boom(true)
+ return true
+ }
+ show.current=row=>{
+ add(row);last=row;queue=[];shuffle();queue=queue.filter(w=>w.id!==row.id)
+ sky.replaceChildren();bursts=[]
+ const now=performance.now();launch(now,row,true);next=now+1550
+ }
+ function draw(now){
+ if(now>=next){
+ if(!queue.length)shuffle()
+ const row=queue.find(w=>!bursts.some(b=>b.el&&b.id===w.id))
+ if(row&&launch(now,row)){
+ bursts[bursts.length-1].id=row.id;last=row;queue.splice(queue.indexOf(row),1)
+ }else launch(now,null,false,!next)
+ next=now+580+random()*520
+ }
+ ctx.clearRect(0,0,width,height)
+ ctx.fillStyle='#fff'
+ for(const [u,v,s] of stars){
+ ctx.globalAlpha=.48+.32*Math.sin(now*.001+s*50)
+ ctx.fillRect(u*width,v*height,s*1.8,s*1.8)
+ }
+ ctx.globalAlpha=1
+ ctx.fillStyle='#090b24'
+ for(let i=0;i<40;i++){
+ const bh=height*(.046+.057*Math.abs(Math.sin(i*75))+.056*Math.abs(i/20-1))
+ ctx.fillRect(i*width/40,height-bh,width/40+1,bh)
+ ctx.fillStyle='#ebbc9566'
+ for(let j=0;j<bh/7;j++)if(Math.sin(i*35+j*89)>.6)ctx.fillRect(i*width/40+3,height-bh+j*7+3,2,3)
+ ctx.fillStyle='#090b24'
+ }
+ ctx.globalCompositeOperation='lighter'
+ bursts=bursts.filter(b=>{
+ const t=now-b.t,X=b.x*width,Y=b.y*height
+ if(t>b.duration){b.el?.remove();return false}
+ if(t<0){
+ ctx.fillStyle='#ffe3a0'
+ for(let j=0;j<26;j++){
+ const f=Math.min(1,(-t+j*8)/900)
+ ctx.globalAlpha=1-j/26;ctx.fillRect(X+Math.sin(j*24+t)*j*.16,Y+(height-Y)*f**1.55,2,4)
+ }
+ return true
+ }
+ if(!b.hit){boom(false);b.hit=true}
+ const fade=Math.min(1,(b.duration-t)/1350)
+ if(b.el)b.el.style.opacity=String(Math.min(t/330,fade))
+ const s=t/1000,R=width*b.size
+ if(s<.45){
+ const glow=ctx.createRadialGradient(X,Y,0,X,Y,R)
+ glow.addColorStop(0,'white');glow.addColorStop(1,'transparent')
+ ctx.fillStyle=glow;ctx.globalAlpha=.55*(1-s/.45);ctx.fillRect(X-R,Y-R,2*R,2*R)
+ }
+ for(const [dx,dy,z,color] of b.particles){
+ if(s>3+z*3.6)continue
+ const dist=R*(1-Math.exp(-s*3)),drop=R*s*s*(b.shape===3?.095:.034)*z
+ const px=X+dx*dist,py=Y+dy*dist+drop
+ ctx.globalAlpha=fade*Math.exp(-s*.62)*(.68+.32*Math.sin(z*99+s*12))
+ ctx.strokeStyle='hsl('+color+' 100% '+(60+z*27)+'%)'
+ ctx.lineWidth=1+z
+ ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-dx*R*.19*Math.exp(-2*s),py-dy*R*.19*Math.exp(-2*s)-s*z*1.7);ctx.stroke()
+ ctx.fillStyle='#fff';ctx.fillRect(px,py,1.3,1.3)
+ }
+ return true
+ })
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
+ frame=requestAnimationFrame(draw)
+ }
+ frame=requestAnimationFrame(draw)
+ return ()=>{closed=true;observer.disconnect();clearInterval(timer);cancelAnimationFrame(frame);sky.replaceChildren()}
+}
