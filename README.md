@@ -42,7 +42,7 @@ Local tool usage metrics are disabled by default. Set `WRANGLER_SEND_METRICS=tru
 
 - edit site code under `app/`
 - `app/chatgpt-auth.ts` provides optional dispatch-owned ChatGPT sign-in helpers
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
+- `hosting.config.json` declares optional D1 and R2 binding names without account identifiers. Local Sites deployment metadata lives in ignored `.openai/hosting.json` and is not required to build a fresh clone.
 - `vite.config.ts` simulates declared bindings for local development
 - `worker/index.ts` is the production Worker entrypoint and preserves request-scoped connector bindings
 - `scripts/vite/` contains the maintained Vite integrations and the vendored Sites plugin license

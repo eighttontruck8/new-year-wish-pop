@@ -29,17 +29,48 @@ yarn-error.log*
 # Local environment and keys
 .env*
 .dev.vars*
+# Commit placeholder templates only, without real credentials.
+!.env.example
+!.env.sample
+!.dev.vars.example
 *.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases and SQLite sidecar files (keep db/ and drizzle/ source).
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
 
 # Checkout-local tool state
+/.openai/
 /.wrangler/
 /.sites-runtime/
+/.vite/
+/.cache/
+/tmp/
+/temp/
 
 # Workspace scaffolding and publication archives
 /.agents/
 /.codex/
 /outputs/
 /work/
+*.tar.gz
+*.tgz
+
+# Editor-local settings and temporary files
+/.idea/
+/.vscode/
+*.swp
+*.swo
+*~
 
 # OS metadata
 .DS_Store
+Thumbs.db
+Desktop.ini
