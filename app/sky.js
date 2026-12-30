@@ -1,5 +1,4 @@
 import {makeFirework} from './fireworks'
-import {wrapWish} from './wish-text'
 export function start(canvas,show,audio){
  const ctx=canvas.getContext('2d'),sky=canvas.nextElementSibling
  let seed=crypto.getRandomValues(new Uint32Array(1))[0]
@@ -52,7 +51,7 @@ export function start(canvas,show,audio){
  let el,x=.5,y=.49,h=0,w=0
  if(row){
  el=document.createElement('article');el.className=mine?'mine':''
- el.textContent=wrapWish(row.wish)
+ el.textContent=row.wish
  const name=document.createElement('b');name.textContent='— '+row.nick;el.append(name);sky.append(el)
  let wide=mine||row.wish.length>32
  el.style.width=wide?'88%':'44%'
