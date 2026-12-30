@@ -66,10 +66,12 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  if(!mine){
  const slots=[]
  const left=.04+w/2,right=.96-w/2
- for(let i=0;i<5;i++)for(let column=0;column<5;column++){
+ const footer=canvas.parentElement.querySelector('footer')
+ const bottom=Math.min(.855,(footer.offsetTop-16)/height)
+ for(let i=0;i<32;i++)for(let column=0;column<5;column++){
  const u=left+(right-left)*column/4
- const v=top+h/2+i*(.855-top-h)/4
- if(v-h/2<top||v+h/2>.855)continue
+ const v=top+h/2+random()*(bottom-top-h)
+ if(v-h/2<top||v+h/2>bottom)continue
  if(bursts.every(b=>!b.el||Math.abs(u-b.x)>(w+b.w)/2+.02||Math.abs(v-b.y)>(h+b.h)/2+.012))slots.push([u,v])
  }
  if(!slots.length){el.remove();return false}
