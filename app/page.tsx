@@ -15,7 +15,15 @@ export default function Home(){
  function enable(){if(!audio.current)audio.current=new AudioContext();audio.current.resume()}
  return <main onPointerDown={()=>{if(sound)enable()}}>
  <canvas ref={canvas}/><section id="sky"/>
- <header><small>✦　 HAPPY NEW YEAR 2027　 ✦</small><h1>WishPop!</h1></header>
+ <header>
+ <div className="new-year"><span>HAPPY NEW YEAR</span><span className="year">2027</span></div>
+ <h1 aria-label="WishPop!"><svg className="wordmark" viewBox="0 0 280 78" role="img" aria-label="WishPop!">
+ <g fill="none" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round">
+ <path d="M12 24 22 61 36 32 46 61 59 24 M70 40v21 M92 40c-19-6-21 11-7 12 17 1 11 17-7 9 M107 23v38m0-13c0-14 22-14 22 0v13 M146 61V24h13c24 0 24 27 0 27h-13 M191 39c-18 0-18 24 0 24s18-24 0-24 M216 40v34m0-24c0-15 23-15 23 1s-23 16-23 0 M258 29l-3 19"/>
+ </g><g fill="currentColor" stroke="none"><circle cx="70" cy="29" r="3.3"/><circle cx="253" cy="61" r="3.5"/></g>
+ <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="m253 12-1-6m10 9 4-4m-24 5-4-3m27 12 6 1"/></g>
+ </svg></h1>
+ </header>
  <button className="sound" aria-label="불꽃 소리" aria-pressed={sound} onClick={()=>{
  if(sound)audio.current?.suspend();else enable()
  localStorage.sound=sound?'off':'on';toggle(!sound)
@@ -35,7 +43,7 @@ export default function Home(){
  }catch{warn('전송을 확인하지 못했어요. 연결을 확인해 주세요.')}finally{lock(false)}
  }}>
  <button type="button" disabled={busy} className="close" aria-label="닫기" onClick={()=>dialog.current?.close()}>×</button>
- <h2>나의 새해 소원 ✧</h2>
+ <h2>나의 새해 소원</h2>
  <label>닉네임<input name="nick" required placeholder="닉네임을 입력해 주세요"/></label>
  <label>소원 내용<textarea required name="wish" rows={4} value={wish} onChange={e=>set(Array.from(e.target.value).slice(0,100).join(''))} placeholder="2027년에 이루고 싶은 소원은 무엇인가요?"/></label>
  <aside>{Array.from(wish).length} / 100</aside>
