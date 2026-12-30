@@ -5,7 +5,7 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
  const pick=a=>a[Math.floor(random()*a.length)]
  const stars=Array.from({length:210},()=>[random(),random(),random()])
- let width,height,frame,next=0,after=0,loading=false,closed=false,bursts=[],pool=[],queue=[],last,quietUntil=0,celebrationUntil=0,nextAmbient=0
+ let width,height,frame,next=0,after=0,loading=false,closed=false,bursts=[],pool=[],queue=[],last,quietUntil=0,celebrationUntil=0,nextAmbient=0,nextBackground=0
  function resize(){
  width=canvas.clientWidth;height=canvas.clientHeight
  const d=Math.min(devicePixelRatio,2)
@@ -92,6 +92,16 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  quietUntil=featured.t+3000;celebrationUntil=quietUntil;nextAmbient=now;next=quietUntil
  }
  function draw(now){
+ if(now>=celebrationUntil&&now>=nextBackground){
+ // Independent background schedule leaves the wish queue timing untouched.
+ if(bursts.filter(b=>!b.el).length<12){
+ launch(now,null)
+ const background=bursts[bursts.length-1]
+ background.size=.075+random()*.1
+ if(background.particles.length>120)background.particles=background.particles.filter((_,i)=>i%2===0)
+ }
+ nextBackground=now+320+random()*360
+ }
  if(now<celebrationUntil&&now>=nextAmbient){
  for(let j=0;j<2;j++){
  launch(now,null)
