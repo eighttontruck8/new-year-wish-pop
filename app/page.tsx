@@ -10,8 +10,8 @@ export default function Home(){
  const [sound,toggle]=useState(false),[wish,set]=useState(''),[error,warn]=useState(''),[busy,lock]=useState(false)
  const audio=useRef<AudioContext|null>(null)
  useEffect(()=>{
- try{const saved=JSON.parse(localStorage.getItem('wishpop.latest')||'null');if(saved?.id)remember(saved);picture(localStorage.getItem('wishpop.image')||'')}catch{}
- const stop=start(canvas.current,show,audio,(data:string,id:number)=>{picture(data);try{localStorage.setItem('wishpop.image',data)}catch{};tell('')})
+ try{const saved=JSON.parse(localStorage.getItem('wishpop.latest')||'null');if(saved?.id)remember(saved);picture(localStorage.getItem('wishpop.image.v2')||'')}catch{}
+ const stop=start(canvas.current,show,audio,(data:string,id:number)=>{picture(data);try{localStorage.setItem('wishpop.image.v2',data)}catch{};tell('')})
  if(localStorage.sound==='on')toggle(true)
  return ()=>{stop();audio.current?.close();audio.current=null}
  },[])
@@ -44,7 +44,7 @@ export default function Home(){
  const row=await r.json() as {message:string}
  if(!r.ok){warn(row.message);return}
  const saved=row as unknown as {id:number,nick:string,wish:string}
- remember(saved);picture('');try{localStorage.setItem('wishpop.latest',JSON.stringify(saved));localStorage.removeItem('wishpop.image')}catch{}
+ remember(saved);picture('');try{localStorage.setItem('wishpop.latest',JSON.stringify(saved));localStorage.removeItem('wishpop.image.v2')}catch{}
  dialog.current?.close();f.reset();set('');show.current(row,true,true)
  }catch{warn('전송을 확인하지 못했어요. 연결을 확인해 주세요.')}finally{lock(false)}
  }}>

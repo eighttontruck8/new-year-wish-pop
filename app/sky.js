@@ -89,13 +89,17 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  }
  function draw(now){
  if(now<celebrationUntil&&now>=nextAmbient){
+ for(let j=0;j<2;j++){
  launch(now,null)
  const background=bursts[bursts.length-1]
  // Surround the featured wish while leaving its centre readable.
  background.x=random()<.5?.08+random()*.24:.68+random()*.24
- background.y=.2+random()*.56
- background.size=.075+random()*.095
- nextAmbient=now+170+random()*180
+ background.y=.19+random()*.6
+ background.size=.09+random()*.11
+ // Keep the flourish dense while limiting particle work on mobile.
+ if(background.particles.length>120)background.particles=background.particles.filter((_,i)=>i%2===0)
+ }
+ nextAmbient=now+230+random()*100
  }
  if(now>=next&&now>=quietUntil){
  if(!queue.length)shuffle()
@@ -171,17 +175,16 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  })
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1
  const featured=bursts.find(b=>b.capture&&now-b.t>1600)
- if(featured){featured.capture=false;onCapture(snapshot(),featured.id)}
+ if(featured){featured.capture=false;snapshot().then(data=>{if(!closed)onCapture(data,featured.id)})}
  frame=requestAnimationFrame(draw)
  }
- function snapshot(){
+ async function snapshot(){
  const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height
  const c=out.getContext('2d'),scale=out.width/width;c.scale(scale,scale)
  const bg=c.createLinearGradient(0,0,0,height);bg.addColorStop(0,'#090d29');bg.addColorStop(1,'#49347b');c.fillStyle=bg;c.fillRect(0,0,width,height);c.drawImage(canvas,0,0,width,height)
- c.fillStyle='#f5f1e9';c.textAlign='center';c.font='600 24px Pretendard,sans-serif';c.fillText('WishPop!',width/2,40)
  const bounds=canvas.getBoundingClientRect()
- for(const el of sky.querySelectorAll('article')){
- if(Number(el.style.opacity)<.5)continue
+ for(const el of [...sky.querySelectorAll('article'),canvas.parentElement.querySelector('.new-year')]){
+ if(el.tagName==='ARTICLE'&&Number(el.style.opacity)<.5)continue
  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
  while(walker.nextNode()){
  const node=walker.currentNode,style=getComputedStyle(node.parentElement)
@@ -192,6 +195,12 @@ export function start(canvas,show,audio,onCapture=(_data,_id)=>{}){
  }
  }
  }
+ const logo=canvas.parentElement.querySelector('.wordmark'),rect=logo.getBoundingClientRect(),vector=logo.cloneNode(true)
+ vector.setAttribute('xmlns','http://www.w3.org/2000/svg');vector.setAttribute('width',String(rect.width));vector.setAttribute('height',String(rect.height));vector.style.color=getComputedStyle(logo).color
+ vector.style.fill='none';vector.style.stroke='none'
+ const image=new Image();image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(vector))
+ await image.decode()
+ c.shadowBlur=0;c.drawImage(image,rect.left-bounds.left,rect.top-bounds.top,rect.width,rect.height)
  return out.toDataURL('image/png')
  }
  frame=requestAnimationFrame(draw)
