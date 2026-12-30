@@ -51,7 +51,7 @@ export function start(canvas,show,audio){
  let el,x=.5,y=.49,h=0,w=0
  if(row){
  el=document.createElement('article');el.className=mine?'mine':''
- el.textContent=row.wish.replace(/\s+/g,' ').replace(/([.!?。！？])/gu,'$1\u200b')
+ el.textContent=row.wish.replace(/[^\S\r\n]+/g,' ').replace(/([.!?。！？])/gu,'$1\u200b')
  const name=document.createElement('b');name.textContent='— '+row.nick;el.append(name);sky.append(el)
  let wide=mine||row.wish.length>32
  el.style.width=wide?'88%':'44%'
