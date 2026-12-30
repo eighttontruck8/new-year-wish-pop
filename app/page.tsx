@@ -20,7 +20,7 @@ export default function Home(){
  if(sound)audio.current?.suspend();else enable()
  localStorage.sound=sound?'off':'on';toggle(!sound)
  }}><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path d={sound?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5'}/></svg></button>
- <footer><button className="send" onClick={()=>dialog.current?.showModal()}><span>✧</span> 소원 불꽃 쏘아올리기</button></footer>
+ <footer><button className="send" onClick={()=>dialog.current?.showModal()}>소원 불꽃 쏘아올리기</button></footer>
  <dialog ref={dialog} onCancel={e=>{if(busy)e.preventDefault()}}>
  <form onSubmit={async e=>{
  e.preventDefault()

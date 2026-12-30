@@ -103,7 +103,7 @@ export function start(canvas,show,audio){
  ctx.globalAlpha=1
  ctx.fillStyle='#090b24'
  for(let i=0;i<40;i++){
- const bh=height*(.046+.057*Math.abs(Math.sin(i*75))+.056*Math.abs(i/20-1))
+ const bh=height*(.09+.11*Math.abs(Math.sin(i*75))+.065*Math.abs(i/20-1))
  ctx.fillRect(i*width/40,height-bh,width/40+1,bh)
  ctx.fillStyle='#ebbc9566'
  for(let j=0;j<bh/7;j++)if(Math.sin(i*35+j*89)>.6)ctx.fillRect(i*width/40+3,height-bh+j*7+3,2,3)
@@ -131,10 +131,9 @@ export function start(canvas,show,audio){
  ctx.fillStyle=glow;ctx.globalAlpha=.55*(1-s/.45);ctx.fillRect(X-R,Y-R,2*R,2*R)
  }
  for(const [dx,dy,z,color] of b.particles){
- if(s>3+z*3.6)continue
- const dist=R*(1-Math.exp(-s*3)),drop=R*s*s*(b.shape===3?.095:.034)*z
+ const dist=R*(1-Math.exp(-s*3)),drop=R*Math.min(s,2.5)**2*(b.shape===3?.095:.034)*z
  const px=X+dx*dist,py=Y+dy*dist+drop
- ctx.globalAlpha=fade*Math.exp(-s*.62)*(.68+.32*Math.sin(z*99+s*12))
+ ctx.globalAlpha=fade*(.78+.22*Math.sin(z*99+s*12))
  ctx.strokeStyle='hsl('+color+' 100% '+(60+z*27)+'%)'
  ctx.lineWidth=1+z
  ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-dx*R*.19*Math.exp(-2*s),py-dy*R*.19*Math.exp(-2*s)-s*z*1.7);ctx.stroke()
