@@ -1,3 +1,4 @@
+import {makeFirework} from './fireworks'
 export function start(canvas,show,audio){
  const ctx=canvas.getContext('2d'),sky=canvas.nextElementSibling
  let seed=crypto.getRandomValues(new Uint32Array(1))[0]
@@ -72,14 +73,8 @@ export function start(canvas,show,audio){
  }
  el.style.left=x*100+'%';el.style.top=y*100+'%'
  }else{x=.14+random()*.72;y=.19+random()*.58}
- const hue=pick([38,328,185,264,210,8,48]),shape=pick([0,1,2,3])
- const particles=Array.from({length:mine?330:90},(_,i)=>{
- const angle=random()*Math.PI*2,r=shape===1?1:Math.sqrt(random())
- let dx=Math.cos(angle)*r,dy=Math.sin(angle)*r
- if(shape===2){dx=Math.sin(angle)**3;dy=-(13*Math.cos(angle)-5*Math.cos(2*angle)-2*Math.cos(3*angle)-Math.cos(4*angle))/16}
- return [dx,dy,random(),i%5===0?45:mine?(hue+i%3*42)%360:hue]
- })
- bursts.push({id:row?.id,x,y,h,w,el,mine,particles,shape,hue,size:mine?.48:.12+random()*.13,t:now+(initial?-150:750+random()*350),duration:mine?7000:4000})
+ const {shape,particles,palette}=makeFirework(random,mine)
+ bursts.push({id:row?.id,x,y,h,w,el,mine,particles,shape,palette,size:mine?.48:.12+random()*.13,t:now+(initial?-150:750+random()*350),duration:mine?7000:4000})
  if(!initial)boom(true)
  return true
  }
@@ -123,10 +118,12 @@ export function start(canvas,show,audio){
  const t=now-b.t,X=b.x*width,Y=b.y*height
  if(t>b.duration){b.el?.remove();return false}
  if(t<0){
- ctx.fillStyle='#ffe3a0'
+ for(const branch of b.shape==='fan'?[-1,0,1]:[0]){
+ ctx.fillStyle='hsl('+b.palette[branch+1]+' 95% 80%)'
  for(let j=0;j<26;j++){
  const f=Math.min(1,(-t+j*8)/900)
- ctx.globalAlpha=1-j/26;ctx.fillRect(X+Math.sin(j*24+t)*j*.16,Y+(height-Y)*f**1.55,2,4)
+ ctx.globalAlpha=1-j/26;ctx.fillRect(X+branch*width*b.size*.72*(1-f)+Math.sin(j*24+t)*j*.16,Y+Math.abs(branch)*width*b.size*.2+(height-Y)*f**1.55,2,4)
+ }
  }
  return true
  }
@@ -139,9 +136,11 @@ export function start(canvas,show,audio){
  glow.addColorStop(0,'white');glow.addColorStop(1,'transparent')
  ctx.fillStyle=glow;ctx.globalAlpha=.55*(1-s/.45);ctx.fillRect(X-R,Y-R,2*R,2*R)
  }
- for(const [dx,dy,z,color] of b.particles){
- const dist=R*(1-Math.exp(-s*3)),drop=R*Math.min(s,2.5)**2*(b.shape===3?.095:.034)*z
- const px=X+dx*dist,py=Y+dy*dist+drop
+ for(const [dx,dy,z,color,ox,oy,delay] of b.particles){
+ const age=s-delay
+ if(age<0)continue
+ const dist=R*(1-Math.exp(-age*3)),drop=R*Math.min(age,2.5)**2*(b.shape==='willow'?.095:.018)*z
+ const px=X+ox*R+dx*dist,py=Y+oy*R+dy*dist+drop
  ctx.globalAlpha=fade*(.78+.22*Math.sin(z*99+s*12))
  ctx.strokeStyle='hsl('+color+' 100% '+(60+z*27)+'%)'
  ctx.lineWidth=1+z
